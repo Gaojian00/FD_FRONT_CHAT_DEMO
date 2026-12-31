@@ -1,0 +1,1010 @@
+{
+  "version": "2.5",
+  "generatedAt": "2026-12-21",
+  "description": "车窗、空调和座椅控制。未指定位置时省略 position，仅明确要求全部时填 ALL。",
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "integer",
+        "description": "状态码，0表示成功，非0表示失败"
+      },
+      "message": {
+        "type": "string",
+        "description": "消息内容，对状态码的补充说明"
+      },
+      "data": {
+        "type": "string",
+        "description": "操作执行结果的详细信息，操作成功但无具体返回值时可为空字符串"
+      }
+    }
+  },
+  "functions": [
+    {
+      "name": "controlCarWindow",
+      "title": "控制车窗",
+      "description": "控制车窗开关、升降、暂停和开度。开度按玻璃下降行程计算，0% 全关，100% 全开。车窗锁和通风模式单独控制。",
+      "classify": "window",
+      "classifyZh": "车窗",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "OPEN 普通打开车窗，CLOSE 普通关闭车窗，INCREASE 增加开度（玻璃下降），DECREASE 减小开度（玻璃上升），SET 设置目标开度，PAUSE 暂停升降。OPEN/CLOSE 是普通开关。INCREASE/DECREASE 是相对调节，未给数值时表示默认小幅变化。全开、全关用 SET 配 100/0。",
+            "enum": [
+              "OPEN",
+              "CLOSE",
+              "INCREASE",
+              "DECREASE",
+              "SET",
+              "PAUSE"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "description": "SET 必填目标开度百分比，含明确指定的 0 和 100。“开到一半”填 50。INCREASE/DECREASE 仅在明确给出相对变化量时填百分点，例如“再开 10%”填 10。其余省略。分数四舍五入到整数百分点。",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "position": {
+            "type": "string",
+            "description": "车窗位置，未指定时省略。",
+            "enum": [
+              "ALL",
+              "DRIVER",
+              "FRONT_SEAT",
+              "LEFT_SIDE",
+              "PASSENGER",
+              "REAR_LEFT",
+              "REAR_RIGHT",
+              "REAR_SEAT",
+              "RIGHT_SIDE",
+              "SECOND_LEFT",
+              "SECOND_RIGHT",
+              "SECOND_SEAT",
+              "THIRD_LEFT",
+              "THIRD_RIGHT",
+              "THIRD_SEAT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "controlAirConditionerTemperature",
+      "title": "控制空调温度",
+      "description": "调节空调温度。仅在明确要求温度挡位时使用 level，度数使用 value，两者互斥。",
+      "classify": "airConditioning",
+      "classifyZh": "空调",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "INCREASE 升温，DECREASE 降温，SET 设置目标温度或温度挡位，MAX 最高温，MIN 最低温。",
+            "enum": [
+              "INCREASE",
+              "DECREASE",
+              "SET",
+              "MAX",
+              "MIN"
+            ]
+          },
+          "value": {
+            "type": "number",
+            "description": "单位为摄氏度，可含小数。SET 填目标温度，升降温只填明确的正数幅度。其余省略。"
+          },
+          "level": {
+            "type": "integer",
+            "description": "SET 填目标温度挡位，升降时填明确的增减挡数。未指定挡数时省略。",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "position": {
+            "type": "string",
+            "description": "空调分区，未指定时省略。",
+            "enum": [
+              "ALL",
+              "CENTER_LEFT",
+              "CENTER_RIGHT",
+              "DRIVER",
+              "DRIVER_LEFT",
+              "DRIVER_RIGHT",
+              "FRONT_SEAT",
+              "LEFT_SIDE",
+              "MIDDLE",
+              "PASSENGER",
+              "PASSENGER_LEFT",
+              "PASSENGER_RIGHT",
+              "REAR_LEFT",
+              "REAR_RIGHT",
+              "REAR_SEAT",
+              "RIGHT_SIDE",
+              "SECOND_LEFT",
+              "SECOND_MIDDLE",
+              "SECOND_RIGHT",
+              "SECOND_SEAT",
+              "THIRD_LEFT",
+              "THIRD_MIDDLE",
+              "THIRD_RIGHT",
+              "THIRD_SEAT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "controlAirConditionerWind",
+      "title": "控制空调风量",
+      "description": "调节空调风量。只说“空调三挡”按风量处理。指定挡位用 level 或 levelLabel，增减挡数用 value。",
+      "classify": "airConditioning",
+      "classifyZh": "空调",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "INCREASE 调高，DECREASE 调低，SET 设定挡位，MAX 最高挡，MIN 最低挡。",
+            "enum": [
+              "INCREASE",
+              "DECREASE",
+              "SET",
+              "MAX",
+              "MIN"
+            ]
+          },
+          "value": {
+            "type": "number",
+            "description": "仅调高或调低时填明确的增减挡数。“调高两挡”填 2，“大一点”省略。",
+            "minimum": 1
+          },
+          "level": {
+            "type": "integer",
+            "description": "SET 的数字挡位，0 至 10。",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "levelLabel": {
+            "type": "string",
+            "description": "LOW 低挡，MEDIUM 中挡，HIGH 高挡，HALF 一半。仅 SET 时与 level 二选一。",
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH",
+              "HALF"
+            ]
+          },
+          "levelType": {
+            "type": "string",
+            "description": "AUTO 自动风量，MANUAL 手动风量。未指定时省略。",
+            "enum": [
+              "AUTO",
+              "MANUAL"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "description": "空调分区，未指定时省略。",
+            "enum": [
+              "ALL",
+              "CENTER_LEFT",
+              "CENTER_RIGHT",
+              "DRIVER",
+              "DRIVER_LEFT",
+              "DRIVER_RIGHT",
+              "FRONT_SEAT",
+              "LEFT_SIDE",
+              "MIDDLE",
+              "PASSENGER",
+              "PASSENGER_LEFT",
+              "PASSENGER_RIGHT",
+              "REAR_LEFT",
+              "REAR_RIGHT",
+              "REAR_SEAT",
+              "RIGHT_SIDE",
+              "SECOND_LEFT",
+              "SECOND_MIDDLE",
+              "SECOND_RIGHT",
+              "SECOND_SEAT",
+              "THIRD_LEFT",
+              "THIRD_MIDDLE",
+              "THIRD_RIGHT",
+              "THIRD_SEAT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "setAirConditionMode",
+      "title": "设置空调模式",
+      "description": "设置或退出空调运行模式。自由风、除霜、除雾和明确的吹面或吹脚模式归此功能。只指定送风部位或方向时调风向。归属规则：用户提到「AC」字样（打开AC、关闭AC、AC开关）时 mode=AC，operation 省略；「打开/关闭空调」未提及任何模式时用 controlAirConditioner，不用本功能。抽烟、雨雪模式需明确提到空调。",
+      "classify": "airConditioning",
+      "classifyZh": "空调",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "AUTO 自动，COOL 制冷，HEAT 制热，DRY 除湿，FAN 送风，AC 压缩机制冷，ECO 节能，SLEEP 睡眠，QUICK_COOL 快速制冷，QUICK_HEAT 快速制热，COMFORT 舒适，SMART 智能，INNER_CIRCULATION 内循环，OUTER_CIRCULATION 外循环，DEFROST 除霜，MAX_DEFROST 最大除霜，CLEAN 清洁，ANTI_MOLD 防霉，AWAY 离家，FACE 吹面模式，FOOT 吹脚模式，FACE_FOOT 吹面吹脚模式，WINDSHIELD 前挡除雾，REAR_DEFOG 后窗除雾，SWEEP 扫风模式，ALL 全部模式，FREE_WIND 自由风，SMOKE 抽烟，RAIN_SNOW 雨雪，NATURAL 自然风，AUTO_CIRCULATION 自动循环，AUTO_DEFOG 自动除雾，STANDARD 标准，STRONG 强劲，AC_MAX 最大制冷，FRONT_REAR_DEFOG 前后除霜组合，COOL_LEVEL 制冷挡位，FACE_FOOT_WINDOW 吹面吹脚吹窗模式。“AC MAX”用最大制冷。快速制冷与最大制冷分开。",
+            "enum": [
+              "AUTO",
+              "COOL",
+              "HEAT",
+              "DRY",
+              "FAN",
+              "AC",
+              "ECO",
+              "SLEEP",
+              "QUICK_COOL",
+              "QUICK_HEAT",
+              "COMFORT",
+              "SMART",
+              "INNER_CIRCULATION",
+              "OUTER_CIRCULATION",
+              "DEFROST",
+              "MAX_DEFROST",
+              "CLEAN",
+              "ANTI_MOLD",
+              "AWAY",
+              "FACE",
+              "FOOT",
+              "FACE_FOOT",
+              "WINDSHIELD",
+              "REAR_DEFOG",
+              "SWEEP",
+              "ALL",
+              "FREE_WIND",
+              "SMOKE",
+              "RAIN_SNOW",
+              "NATURAL",
+              "AUTO_CIRCULATION",
+              "AUTO_DEFOG",
+              "STANDARD",
+              "STRONG",
+              "AC_MAX",
+              "FRONT_REAR_DEFOG",
+              "COOL_LEVEL",
+              "FACE_FOOT_WINDOW"
+            ]
+          },
+          "operation": {
+            "type": "string",
+            "description": "OPEN 设置模式并打开空调，CLOSE 退出指定模式（不关闭空调整体，关闭空调整体请用 controlAirConditioner）。只启用或切换模式时省略。",
+            "enum": [
+              "OPEN",
+              "CLOSE"
+            ]
+          },
+          "level": {
+            "type": "string",
+            "description": "1 一挡，2 二挡，3 三挡，MAX 最高挡。仅明确指定模式挡位时填。制冷一至三挡选制冷挡位模式。最大制冷和最大除霜直接选对应模式，省略本字段。",
+            "enum": [
+              "1",
+              "2",
+              "3",
+              "MAX"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "description": "空调分区，未指定时省略。",
+            "enum": [
+              "ALL",
+              "CENTER_LEFT",
+              "CENTER_RIGHT",
+              "DRIVER",
+              "DRIVER_LEFT",
+              "DRIVER_RIGHT",
+              "FRONT_SEAT",
+              "LEFT_SIDE",
+              "MIDDLE",
+              "PASSENGER",
+              "PASSENGER_LEFT",
+              "PASSENGER_RIGHT",
+              "REAR_LEFT",
+              "REAR_RIGHT",
+              "REAR_SEAT",
+              "RIGHT_SIDE",
+              "SECOND_LEFT",
+              "SECOND_MIDDLE",
+              "SECOND_RIGHT",
+              "SECOND_SEAT",
+              "THIRD_LEFT",
+              "THIRD_MIDDLE",
+              "THIRD_RIGHT",
+              "THIRD_SEAT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "controlAirConditioner",
+      "title": "控制空调开关",
+      "description": "单独开关空调电源。指定分区时仅作用于该分区。压缩机、自动模式和空调锁分别控制。",
+      "classify": "airConditioning",
+      "classifyZh": "空调",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "OPEN 开启空调，CLOSE 关闭空调。",
+            "enum": [
+              "OPEN",
+              "CLOSE"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "description": "空调分区，未指定时省略。",
+            "enum": [
+              "ALL",
+              "CENTER_LEFT",
+              "CENTER_RIGHT",
+              "DRIVER",
+              "DRIVER_LEFT",
+              "DRIVER_RIGHT",
+              "FRONT_SEAT",
+              "LEFT_SIDE",
+              "MIDDLE",
+              "PASSENGER",
+              "PASSENGER_LEFT",
+              "PASSENGER_RIGHT",
+              "REAR_LEFT",
+              "REAR_RIGHT",
+              "REAR_SEAT",
+              "RIGHT_SIDE",
+              "SECOND_LEFT",
+              "SECOND_MIDDLE",
+              "SECOND_RIGHT",
+              "SECOND_SEAT",
+              "THIRD_LEFT",
+              "THIRD_MIDDLE",
+              "THIRD_RIGHT",
+              "THIRD_SEAT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "controlTemperatureSync",
+      "title": "控制温度同步",
+      "description": "开启或关闭指定范围的空调温度同步。",
+      "classify": "airConditioning",
+      "classifyZh": "空调",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "OPEN 开启同步，CLOSE 关闭同步。",
+            "enum": [
+              "OPEN",
+              "CLOSE"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "description": "温度同步范围，未指定时省略。",
+            "enum": [
+              "ALL",
+              "DRIVER",
+              "PASSENGER",
+              "FRONT_SEAT",
+              "REAR_SEAT",
+              "SECOND_SEAT",
+              "THIRD_SEAT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "setAirConditionerWindDirection",
+      "title": "设置空调风向",
+      "description": "调整出风口朝向、扫风方向、避让对象或送风部位。“吹脚”“吹脚吹窗”按送风部位处理。自由风、除霜除雾模式由空调模式控制。",
+      "classify": "airConditioning",
+      "classifyZh": "空调",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "direction"
+        ],
+        "properties": {
+          "direction": {
+            "type": "string",
+            "description": "UP 向上，DOWN 向下，LEFT 向左，RIGHT 向右，MIDDLE_LEFT 中左，MIDDLE_RIGHT 中右，UP_DOWN 上下扫风，LEFT_RIGHT 左右扫风，AUTO 自动风向，CIRCLE 循环扫风，FIXED 固定风向，AVOID_PERSON 避开人吹，NOT_FACE 不吹脸，BLOW_PERSON 对人吹，NOT_FOOT 不吹脚，FACE 吹面，FOOT 吹脚，FACE_FOOT 吹面吹脚，WINDSHIELD 吹前挡，REAR_DEFOG 朝后窗除雾送风，FOOT_WINDSHIELD 吹脚和前挡，FACE_WINDOW 吹面和车窗，FACE_FOOT_WINDOW 吹面、脚和车窗，ALL 全部方向。",
+            "enum": [
+              "UP",
+              "DOWN",
+              "LEFT",
+              "RIGHT",
+              "MIDDLE_LEFT",
+              "MIDDLE_RIGHT",
+              "UP_DOWN",
+              "LEFT_RIGHT",
+              "AUTO",
+              "CIRCLE",
+              "FIXED",
+              "AVOID_PERSON",
+              "NOT_FACE",
+              "BLOW_PERSON",
+              "NOT_FOOT",
+              "FACE",
+              "FOOT",
+              "FACE_FOOT",
+              "WINDSHIELD",
+              "REAR_DEFOG",
+              "FOOT_WINDSHIELD",
+              "FACE_WINDOW",
+              "FACE_FOOT_WINDOW",
+              "ALL"
+            ]
+          },
+          "operation": {
+            "type": "string",
+            "description": "OPEN 开启指定送风功能。只设置风向时省略。CLOSE 的执行语义尚未经端侧确认，确认前不要输出 CLOSE；需要关闭某风向时只填 direction，由端侧按切换处理。不吹脸、不吹脚直接选对应避让方向。",
+            "enum": [
+              "OPEN",
+              "CLOSE"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "description": "出风口所在位置，未指定时省略。",
+            "enum": [
+              "ALL",
+              "CENTER_LEFT",
+              "CENTER_RIGHT",
+              "DRIVER",
+              "DRIVER_LEFT",
+              "DRIVER_RIGHT",
+              "FRONT_SEAT",
+              "LEFT_SIDE",
+              "MIDDLE",
+              "PASSENGER",
+              "PASSENGER_LEFT",
+              "PASSENGER_RIGHT",
+              "REAR_LEFT",
+              "REAR_RIGHT",
+              "REAR_SEAT",
+              "RIGHT_SIDE",
+              "SECOND_LEFT",
+              "SECOND_MIDDLE",
+              "SECOND_RIGHT",
+              "SECOND_SEAT",
+              "THIRD_LEFT",
+              "THIRD_MIDDLE",
+              "THIRD_RIGHT",
+              "THIRD_SEAT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "controlSeatHeating",
+      "title": "控制座椅加热",
+      "description": "控制整椅加热开关和挡位，不含局部加热或按摄氏度设温。",
+      "classify": "seat",
+      "classifyZh": "座椅",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "OPEN 开启，CLOSE 关闭，INCREASE 调高，DECREASE 调低，SET 设定挡位，MAX 最高挡，MIN 最低挡（保持开启）。",
+            "enum": [
+              "OPEN",
+              "CLOSE",
+              "INCREASE",
+              "DECREASE",
+              "SET",
+              "MAX",
+              "MIN"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "description": "SET 填目标挡位，范围 1 至 3。调高或调低时只填明确的增减挡数。其余省略。",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "mode": {
+            "type": "string",
+            "description": "AUTO 自动加热。仅明确开关自动加热时填写。",
+            "enum": [
+              "AUTO"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "description": "座椅位置，未指定时省略。",
+            "enum": [
+              "ALL",
+              "DRIVER",
+              "PASSENGER",
+              "FRONT_SEAT",
+              "REAR_SEAT",
+              "DRIVER_LEFT",
+              "DRIVER_RIGHT",
+              "PASSENGER_LEFT",
+              "PASSENGER_RIGHT",
+              "LEFT_SIDE",
+              "RIGHT_SIDE",
+              "MIDDLE",
+              "REAR_LEFT",
+              "REAR_RIGHT",
+              "SECOND_LEFT",
+              "SECOND_MIDDLE",
+              "SECOND_RIGHT",
+              "SECOND_SEAT",
+              "THIRD_LEFT",
+              "THIRD_MIDDLE",
+              "THIRD_RIGHT",
+              "THIRD_SEAT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "controlSeatVentilation",
+      "title": "控制座椅通风",
+      "description": "控制整椅通风开关和风量。数字挡、高中低挡与相对增减分别用 level、levelLabel、value。",
+      "classify": "seat",
+      "classifyZh": "座椅",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "OPEN 开启，CLOSE 关闭，INCREASE 调高，DECREASE 调低，SET 设定挡位，MAX 最高挡，MIN 最低挡（保持开启）。",
+            "enum": [
+              "OPEN",
+              "CLOSE",
+              "INCREASE",
+              "DECREASE",
+              "SET",
+              "MAX",
+              "MIN"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "description": "仅调高或调低时填明确的增减挡数。“调高两挡”填 2，“大一点”省略。",
+            "minimum": 1
+          },
+          "level": {
+            "type": "integer",
+            "description": "SET 的数字挡位，1 至 8。",
+            "minimum": 1,
+            "maximum": 8
+          },
+          "levelLabel": {
+            "type": "string",
+            "description": "LOW 低挡，MID 中挡，HIGH 高挡。仅 SET 时与 level 二选一。",
+            "enum": [
+              "LOW",
+              "MID",
+              "HIGH"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "description": "AUTO 自动通风。仅明确开关自动通风时填写。",
+            "enum": [
+              "AUTO"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "description": "座椅位置，未指定时省略。",
+            "enum": [
+              "ALL",
+              "DRIVER",
+              "PASSENGER",
+              "FRONT_SEAT",
+              "REAR_SEAT",
+              "DRIVER_LEFT",
+              "DRIVER_RIGHT",
+              "PASSENGER_LEFT",
+              "PASSENGER_RIGHT",
+              "LEFT_SIDE",
+              "RIGHT_SIDE",
+              "MIDDLE",
+              "REAR_LEFT",
+              "REAR_RIGHT",
+              "SECOND_LEFT",
+              "SECOND_MIDDLE",
+              "SECOND_RIGHT",
+              "SECOND_SEAT",
+              "THIRD_LEFT",
+              "THIRD_MIDDLE",
+              "THIRD_RIGHT",
+              "THIRD_SEAT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "controlSeatMassage",
+      "title": "控制座椅按摩",
+      "description": "控制座椅按摩开关、模式和部位。可同时指定模式与部位，按摩强度单独调节。",
+      "classify": "seat",
+      "classifyZh": "座椅",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "OPEN 开启按摩，CLOSE 关闭按摩，SWITCH 切换模式或部位。“开启波浪按摩”选开启，“调成波浪”选切换。只说“换一个”时省略 mode 和 body。",
+            "enum": [
+              "OPEN",
+              "CLOSE",
+              "SWITCH"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "description": "SNAKE 蛇形，WAVE 波浪，CAT_WALK 猫步，BUTTERFLY 蝴蝶，COMFORT 舒适，SINGLE_ROW 单排，PULSE 脉冲，LONG_DRIVE 长途久坐，COMFORT_LEISURE 舒适休闲，SPORT_RECOVERY 运动恢复，HOT_STONE 热石，QINSHUANG 清爽，CLASSIC 经典，RELAX 松弛，RELIEF 舒缓，DECOMPRESSION 减压，STIMULATION 激活，MASSAGE 推拿，ACUPRESSURE 指压。未指定时省略。",
+            "enum": [
+              "SNAKE",
+              "WAVE",
+              "CAT_WALK",
+              "BUTTERFLY",
+              "COMFORT",
+              "SINGLE_ROW",
+              "PULSE",
+              "LONG_DRIVE",
+              "COMFORT_LEISURE",
+              "SPORT_RECOVERY",
+              "HOT_STONE",
+              "QINSHUANG",
+              "CLASSIC",
+              "RELAX",
+              "RELIEF",
+              "DECOMPRESSION",
+              "STIMULATION",
+              "MASSAGE",
+              "ACUPRESSURE"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "description": "LUMBAR 腰部，SHOULDER 肩部，NECK 颈部，BACK 后背，LEG 腿部，FULL 全身，LUMBAR_BACK 腰部后背，HIP_LEG 臀腿。未指定时省略。",
+            "enum": [
+              "LUMBAR",
+              "SHOULDER",
+              "NECK",
+              "BACK",
+              "LEG",
+              "FULL",
+              "LUMBAR_BACK",
+              "HIP_LEG"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "description": "座椅位置，未指定时省略。",
+            "enum": [
+              "ALL",
+              "DRIVER",
+              "PASSENGER",
+              "FRONT_SEAT",
+              "REAR_SEAT",
+              "DRIVER_LEFT",
+              "DRIVER_RIGHT",
+              "PASSENGER_LEFT",
+              "PASSENGER_RIGHT",
+              "LEFT_SIDE",
+              "RIGHT_SIDE",
+              "MIDDLE",
+              "REAR_LEFT",
+              "REAR_RIGHT",
+              "SECOND_LEFT",
+              "SECOND_MIDDLE",
+              "SECOND_RIGHT",
+              "SECOND_SEAT",
+              "THIRD_LEFT",
+              "THIRD_MIDDLE",
+              "THIRD_RIGHT",
+              "THIRD_SEAT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "controlSeatMassageIntensity",
+      "title": "控制按摩强度",
+      "description": "调节座椅按摩强度。高、中、低挡按指定等级处理，最高、最低按极值处理。",
+      "classify": "seat",
+      "classifyZh": "座椅",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "INCREASE 增强，DECREASE 减弱，SET 设定强度，MAX 最大强度（仅对应用户明确说「最大」），MIN 最小强度（仅对应用户明确说「最小」）。",
+            "enum": [
+              "INCREASE",
+              "DECREASE",
+              "SET",
+              "MAX",
+              "MIN"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "description": "SET 填目标挡位，范围 0 至 10。增强或减弱时只填明确的增减挡数。其余省略。",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "levelLabel": {
+            "type": "string",
+            "description": "LOW 低挡，MID 中挡，HIGH 高挡。仅 SET 时与 value 二选一。用户说「高挡」用本字段，说「最大」才用 action=MAX。",
+            "enum": [
+              "LOW",
+              "MID",
+              "HIGH"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "description": "座椅位置，未指定时省略。",
+            "enum": [
+              "ALL",
+              "DRIVER",
+              "PASSENGER",
+              "FRONT_SEAT",
+              "REAR_SEAT",
+              "DRIVER_LEFT",
+              "DRIVER_RIGHT",
+              "PASSENGER_LEFT",
+              "PASSENGER_RIGHT",
+              "LEFT_SIDE",
+              "RIGHT_SIDE",
+              "MIDDLE",
+              "REAR_LEFT",
+              "REAR_RIGHT",
+              "SECOND_LEFT",
+              "SECOND_MIDDLE",
+              "SECOND_RIGHT",
+              "SECOND_SEAT",
+              "THIRD_LEFT",
+              "THIRD_MIDDLE",
+              "THIRD_RIGHT",
+              "THIRD_SEAT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "controlSeatBackrest",
+      "title": "控制座椅靠背",
+      "description": "调节座椅靠背。位置按行程百分比表示，0% 最前，100% 最后。角度值不能直接作为百分比。不包含座椅前后滑动。",
+      "classify": "seat",
+      "classifyZh": "座椅",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "RECLINE 后仰，UPRIGHT 前倾，SET 设置靠背位置，MAX 后仰到底，MIN 最直立。",
+            "enum": [
+              "RECLINE",
+              "UPRIGHT",
+              "SET",
+              "MAX",
+              "MIN"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "description": "SET 填目标位置百分比。后仰或前倾只填明确的正整数幅度百分比。其余省略。",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "position": {
+            "type": "string",
+            "description": "座椅位置，未指定时省略。",
+            "enum": [
+              "ALL",
+              "DRIVER",
+              "PASSENGER",
+              "FRONT_SEAT",
+              "REAR_SEAT",
+              "DRIVER_LEFT",
+              "DRIVER_RIGHT",
+              "PASSENGER_LEFT",
+              "PASSENGER_RIGHT",
+              "LEFT_SIDE",
+              "RIGHT_SIDE",
+              "MIDDLE",
+              "REAR_LEFT",
+              "REAR_RIGHT",
+              "SECOND_LEFT",
+              "SECOND_MIDDLE",
+              "SECOND_RIGHT",
+              "SECOND_SEAT",
+              "THIRD_LEFT",
+              "THIRD_MIDDLE",
+              "THIRD_RIGHT",
+              "THIRD_SEAT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "controlSeatHeight",
+      "title": "控制座椅高度",
+      "description": "调节整椅高度或坐垫前后部高度。",
+      "classify": "seat",
+      "classifyZh": "座椅",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "INCREASE 升高，DECREASE 降低，SET 设置高度，MAX 最高，MIN 最低。",
+            "enum": [
+              "INCREASE",
+              "DECREASE",
+              "SET",
+              "MAX",
+              "MIN"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "description": "SET 填目标高度百分比。升降时只填明确的正整数幅度百分比。其余省略。",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "cushionArea": {
+            "type": "string",
+            "description": "FRONT 坐垫前部，BACK 坐垫后部。调节整椅时省略。",
+            "enum": [
+              "FRONT",
+              "BACK"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "description": "座椅位置，未指定时省略。",
+            "enum": [
+              "ALL",
+              "DRIVER",
+              "PASSENGER",
+              "FRONT_SEAT",
+              "REAR_SEAT",
+              "DRIVER_LEFT",
+              "DRIVER_RIGHT",
+              "PASSENGER_LEFT",
+              "PASSENGER_RIGHT",
+              "LEFT_SIDE",
+              "RIGHT_SIDE",
+              "MIDDLE",
+              "REAR_LEFT",
+              "REAR_RIGHT",
+              "SECOND_LEFT",
+              "SECOND_MIDDLE",
+              "SECOND_RIGHT",
+              "SECOND_SEAT",
+              "THIRD_LEFT",
+              "THIRD_MIDDLE",
+              "THIRD_RIGHT",
+              "THIRD_SEAT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "controlSeatSlide",
+      "title": "控制座椅滑动",
+      "description": "控制座椅底座前后左右滑动。座椅位置和移动方向分别填写。",
+      "classify": "seat",
+      "classifyZh": "座椅",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "FORWARD 向前，BACKWARD 向后，LEFT 向左，RIGHT 向右，SET 设置前后位置，MAX 移到最前，MIN 移到最后。",
+            "enum": [
+              "FORWARD",
+              "BACKWARD",
+              "LEFT",
+              "RIGHT",
+              "SET",
+              "MAX",
+              "MIN"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "description": "SET 填前后滑轨的目标位置百分比。四向移动只填明确的幅度百分比，小数四舍五入。未给幅度或移到极限时省略。",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "position": {
+            "type": "string",
+            "description": "要移动的座椅，未指定时省略。",
+            "enum": [
+              "ALL",
+              "DRIVER",
+              "PASSENGER",
+              "FRONT_SEAT",
+              "REAR_SEAT",
+              "DRIVER_LEFT",
+              "DRIVER_RIGHT",
+              "PASSENGER_LEFT",
+              "PASSENGER_RIGHT",
+              "LEFT_SIDE",
+              "RIGHT_SIDE",
+              "MIDDLE",
+              "REAR_LEFT",
+              "REAR_RIGHT",
+              "SECOND_LEFT",
+              "SECOND_MIDDLE",
+              "SECOND_RIGHT",
+              "SECOND_SEAT",
+              "THIRD_LEFT",
+              "THIRD_MIDDLE",
+              "THIRD_RIGHT",
+              "THIRD_SEAT"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

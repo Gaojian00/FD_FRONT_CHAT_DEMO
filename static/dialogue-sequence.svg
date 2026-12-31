@@ -1,0 +1,232 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="3034" viewBox="0 0 1100 3034" role="img" aria-labelledby="title desc">
+<rect x="0" y="0" width="1100" height="3034" rx="0" fill="#f1f4ef"/>
+<title id="title">全双工对话与播报时序</title>
+<desc id="desc">四个阶段按时间向下阅读，覆盖流式识别、停顿和超时判定、闲聊与工具委托路由、增量语音合成、文案定稿、浏览器播放排队和插话。</desc>
+<defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 8 4 0 8Z" fill="#187151"/></marker></defs>
+<style>
+text{font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;fill:#18372c} .title{font-size:32px;font-weight:700}.intro{font-size:16px;fill:#435e52}.chapter{font-size:24px;font-weight:700}.lane{font-size:14px;font-weight:650}.group{font-size:14px;font-weight:700;fill:#176649}.msg{font-size:17px;font-weight:600}.hint{font-size:14px;fill:#456054}.arrow{stroke:#187151;stroke-width:2;fill:none;marker-end:url(#tip)}
+</style>
+<text x="33" y="55" class="title">全双工对话与播报时序</text>
+<text x="34" y="89" class="intro">从上往下读。圆点为发送方，箭头指向接收方，回折箭头表示组件内部处理。</text>
+<g role="group" aria-label="语音输入与状态判定">
+<rect x="20" y="116" width="1060" height="855" rx="14" fill="#ffffff"/>
+<text x="42" y="155" class="chapter">语音输入与状态判定</text>
+<text x="42" y="184" class="intro">麦克风持续采集。每次转写更新都可以独立请求一次状态判定。</text>
+<text x="44" y="220" class="lane">事件与计时点</text>
+<rect x="540" y="199" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="603" y="220" class="lane" text-anchor="middle">浏览器</text>
+<rect x="677" y="199" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="740" y="220" class="lane" text-anchor="middle">VAD / ASR</text>
+<rect x="814" y="199" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="877" y="220" class="lane" text-anchor="middle">Demo 后端</text>
+<rect x="951" y="199" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="1014" y="220" class="lane" text-anchor="middle">Front V4</text>
+<rect x="21" y="237" width="1058" height="31" rx="0" fill="#f0f5f2"/>
+<text x="44" y="258" class="group">流式识别</text>
+<path d="M603 268v275" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M740 268v275" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M877 268v275" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M1014 268v275" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<text x="44" y="291" class="msg">连续上传麦克风音频</text>
+<text x="44" y="312" class="hint">音频经 Demo 接入 VAD 与 ASR，播报期间仍持续采集。</text>
+<path class="arrow" d="M603 292H740"/><circle cx="603" cy="292" r="3.2" fill="#176649"/>
+<text x="44" y="346" class="msg">ASR 更新当前转写</text>
+<text x="44" y="367" class="hint">新增词或修订已有文字时，后端更新当前话轮的文本。</text>
+<path class="arrow" d="M740 347H877"/><circle cx="740" cy="347" r="3.2" fill="#176649"/>
+<text x="44" y="401" class="msg">发送本帧文本增量</text>
+<text x="44" y="422" class="hint">从开始发送这一帧起，计算该帧的 LLM 首状态延时。</text>
+<path class="arrow" d="M877 402H1014"/><circle cx="877" cy="402" r="3.2" fill="#176649"/>
+<text x="44" y="456" class="msg">返回本帧的首个状态标签</text>
+<text x="44" y="477" class="hint">此刻停止该帧计时。新的转写可以继续触发下一帧。</text>
+<path class="arrow" d="M1014 457H877"/><circle cx="1014" cy="457" r="3.2" fill="#176649"/>
+<text x="44" y="511" class="msg">更新实时判定轨迹</text>
+<text x="44" y="532" class="hint">按输入帧展示转写、状态标签与本帧延时。</text>
+<path class="arrow" d="M877 512H603"/><circle cx="877" cy="512" r="3.2" fill="#176649"/>
+<rect x="21" y="543" width="1058" height="31" rx="0" fill="#f0f5f2"/>
+<text x="44" y="564" class="group">停顿后的分支</text>
+<path d="M603 574v385" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M740 574v385" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M877 574v385" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M1014 574v385" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<text x="44" y="597" class="msg">VAD 检出停顿，ASR 定稿</text>
+<text x="44" y="618" class="hint">默认 VAD 停顿阈值为 300 ms。</text>
+<path class="arrow" d="M740 598H877"/><circle cx="740" cy="598" r="3.2" fill="#176649"/>
+<text x="44" y="652" class="msg">提交停顿帧 pause</text>
+<text x="44" y="673" class="hint">模型结合现有转写与停顿信号判断能否接话。</text>
+<path class="arrow" d="M877 653H1014"/><circle cx="877" cy="653" r="3.2" fill="#176649"/>
+<text x="44" y="707" class="msg">返回状态并最终提交判定</text>
+<text x="44" y="728" class="hint">以 pause 或 timeout 的已提交结果决定后续处理。</text>
+<path class="arrow" d="M1014 708H877"/><circle cx="1014" cy="708" r="3.2" fill="#176649"/>
+<text x="44" y="762" class="msg">若为 ignore，结束本轮</text>
+<text x="44" y="783" class="hint">不调用工具，也不生成播报。</text>
+<path class="arrow" d="M877 757h23v13h-22"/><circle cx="877" cy="757" r="3.2" fill="#176649"/>
+<text x="44" y="817" class="msg">若为 incomplete 且允许续说，进入等待</text>
+<text x="44" y="838" class="hint">默认再等 1,500 ms。续说则取消倒计时，仍静音才发 timeout。</text>
+<path class="arrow" d="M877 818H1014"/><circle cx="877" cy="818" r="3.2" fill="#176649"/>
+<text x="44" y="872" class="msg">若发出 timeout，返回新的判定</text>
+<text x="44" y="893" class="hint">超时帧单独计时，仍可能得到 incomplete 或 ignore。</text>
+<path class="arrow" d="M1014 873H877"/><circle cx="1014" cy="873" r="3.2" fill="#176649"/>
+<text x="44" y="927" class="msg">若已提交 complete，选择回复路径</text>
+<text x="44" y="948" class="hint">停顿或超时判定都可以进入下一阶段。</text>
+<path class="arrow" d="M1014 928H877"/><circle cx="1014" cy="928" r="3.2" fill="#176649"/>
+</g>
+<g role="group" aria-label="按路由生成回复">
+<rect x="20" y="989" width="1060" height="666" rx="14" fill="#ffffff"/>
+<text x="42" y="1028" class="chapter">按路由生成回复</text>
+<text x="42" y="1057" class="intro">以下三条路径按本轮模型判定择一执行。工具和委托任务独立运行，主会话可继续接收语音。</text>
+<text x="44" y="1093" class="lane">事件与计时点</text>
+<rect x="540" y="1072" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="603" y="1093" class="lane" text-anchor="middle">浏览器</text>
+<rect x="677" y="1072" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="740" y="1093" class="lane" text-anchor="middle">Demo 后端</text>
+<rect x="814" y="1072" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="877" y="1093" class="lane" text-anchor="middle">Front V4</text>
+<rect x="951" y="1072" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="1014" y="1093" class="lane" text-anchor="middle">工具 / 委托服务</text>
+<rect x="21" y="1110" width="1058" height="31" rx="0" fill="#f0f5f2"/>
+<text x="44" y="1131" class="group">闲聊  ·  chat</text>
+<path d="M603 1141v55" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M740 1141v55" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M877 1141v55" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M1014 1141v55" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<text x="44" y="1164" class="msg">主会话直接生成回答</text>
+<text x="44" y="1185" class="hint">普通闲聊在主会话内产生可播报文本增量，进入下方的流式合成。</text>
+<path class="arrow" d="M877 1165H740"/><circle cx="877" cy="1165" r="3.2" fill="#176649"/>
+<rect x="21" y="1196" width="1058" height="31" rx="0" fill="#f0f5f2"/>
+<text x="44" y="1217" class="group">工具调用  ·  function_call</text>
+<path d="M603 1227v220" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M740 1227v220" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M877 1227v220" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M1014 1227v220" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<text x="44" y="1250" class="msg">返回函数名与参数</text>
+<text x="44" y="1271" class="hint">例如车控、天气查询、模拟网页搜索。</text>
+<path class="arrow" d="M877 1251H740"/><circle cx="877" cy="1251" r="3.2" fill="#176649"/>
+<text x="44" y="1305" class="msg">异步执行函数</text>
+<text x="44" y="1326" class="hint">模拟车控等待 500 ms，天气查询走高德，网页搜索由 DeepSeek 模拟。</text>
+<path class="arrow" d="M740 1306H1014"/><circle cx="740" cy="1306" r="3.2" fill="#176649"/>
+<text x="44" y="1360" class="msg">返回执行回执</text>
+<text x="44" y="1381" class="hint">包含状态码，以及执行结果或失败信息。</text>
+<path class="arrow" d="M1014 1361H740"/><circle cx="1014" cy="1361" r="3.2" fill="#176649"/>
+<text x="44" y="1415" class="msg">将工具回执交给独立的回复生成会话</text>
+<text x="44" y="1436" class="hint">先提交文本，再发生成用的 pause 帧，两帧分别计时。</text>
+<path class="arrow" d="M740 1416H877"/><circle cx="740" cy="1416" r="3.2" fill="#176649"/>
+<rect x="21" y="1447" width="1058" height="31" rx="0" fill="#f0f5f2"/>
+<text x="44" y="1468" class="group">后台委托  ·  delegate</text>
+<path d="M603 1478v165" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M740 1478v165" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M877 1478v165" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M1014 1478v165" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<text x="44" y="1501" class="msg">发起 DeepSeek 异步请求</text>
+<text x="44" y="1522" class="hint">例如行程规划。后台执行期间，用户可以继续下一轮对话。</text>
+<path class="arrow" d="M740 1502H1014"/><circle cx="740" cy="1502" r="3.2" fill="#176649"/>
+<text x="44" y="1556" class="msg">返回模拟执行内容</text>
+<text x="44" y="1577" class="hint">从收到结果开始，按配置再等待 2 秒。</text>
+<path class="arrow" d="M1014 1557H740"/><circle cx="1014" cy="1557" r="3.2" fill="#176649"/>
+<text x="44" y="1611" class="msg">提交委托结果，请前台组织播报</text>
+<text x="44" y="1632" class="hint">独立会话流式生成 NLG，结果归属最初发起委托的话轮。</text>
+<path class="arrow" d="M740 1612H877"/><circle cx="740" cy="1612" r="3.2" fill="#176649"/>
+</g>
+<g role="group" aria-label="文案定稿与流式合成">
+<rect x="20" y="1673" width="1060" height="690" rx="14" fill="#ffffff"/>
+<text x="42" y="1712" class="chapter">文案定稿与流式合成</text>
+<text x="42" y="1741" class="intro">模型生成文本和火山合成音频可以并行。下图画出音频首包先于文案定稿到达的一种正常顺序。</text>
+<text x="44" y="1777" class="lane">事件与计时点</text>
+<rect x="540" y="1756" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="603" y="1777" class="lane" text-anchor="middle">Front V4</text>
+<rect x="677" y="1756" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="740" y="1777" class="lane" text-anchor="middle">Demo 后端</text>
+<rect x="814" y="1756" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="877" y="1777" class="lane" text-anchor="middle">火山 TTS</text>
+<rect x="951" y="1756" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="1014" y="1777" class="lane" text-anchor="middle">浏览器</text>
+<rect x="21" y="1794" width="1058" height="31" rx="0" fill="#f0f5f2"/>
+<text x="44" y="1815" class="group">文本增量与音频分包</text>
+<path d="M603 1825v330" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M740 1825v330" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M877 1825v330" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M1014 1825v330" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<text x="44" y="1848" class="msg">返回第一段可播报文本</text>
+<text x="44" y="1869" class="hint">状态标签和工具参数不会送入语音合成。</text>
+<path class="arrow" d="M603 1849H740"/><circle cx="603" cy="1849" r="3.2" fill="#176649"/>
+<text x="44" y="1903" class="msg">创建合成流，发送首段文本</text>
+<text x="44" y="1924" class="hint">开始计算 TTS 首包延时，包含 WebSocket 建连和创建合成会话。</text>
+<path class="arrow" d="M740 1904H877"/><circle cx="740" cy="1904" r="3.2" fill="#176649"/>
+<text x="44" y="1958" class="msg">继续返回可播报文本增量</text>
+<text x="44" y="1979" class="hint">模型可以在合成已经开始之后继续生成。</text>
+<path class="arrow" d="M603 1959H740"/><circle cx="603" cy="1959" r="3.2" fill="#176649"/>
+<text x="44" y="2013" class="msg">沿用同一合成会话追加文本</text>
+<text x="44" y="2034" class="hint">每个增量通过 TaskRequest 发送。</text>
+<path class="arrow" d="M740 2014H877"/><circle cx="740" cy="2014" r="3.2" fill="#176649"/>
+<text x="44" y="2068" class="msg">返回首个非空 PCM 音频包</text>
+<text x="44" y="2089" class="hint">到达 Demo 后端时，停止 TTS 首包计时。</text>
+<path class="arrow" d="M877 2069H740"/><circle cx="877" cy="2069" r="3.2" fill="#176649"/>
+<text x="44" y="2123" class="msg">转发音频，浏览器先缓存</text>
+<text x="44" y="2144" class="hint">后续音频到达即转发。首包也可能在文案定稿后才到达。</text>
+<path class="arrow" d="M740 2124H1014"/><circle cx="740" cy="2124" r="3.2" fill="#176649"/>
+<rect x="21" y="2155" width="1058" height="31" rx="0" fill="#f0f5f2"/>
+<text x="44" y="2176" class="group">提交最终播报文案</text>
+<path d="M603 2186v165" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M740 2186v165" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M877 2186v165" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M1014 2186v165" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<text x="44" y="2209" class="msg">提交最终回复 final</text>
+<text x="44" y="2230" class="hint">后端取完整 NLG。工具和委托使用回复生成会话提交的正文。</text>
+<path class="arrow" d="M603 2210H740"/><circle cx="603" cy="2210" r="3.2" fill="#176649"/>
+<text x="44" y="2264" class="msg">核对最终稿与已送合成的前缀</text>
+<text x="44" y="2285" class="hint">一致则只补发尾部，若前缀已改写，撤销原流并按最终稿合成。</text>
+<path class="arrow" d="M740 2259h23v13h-22"/><circle cx="740" cy="2259" r="3.2" fill="#176649"/>
+<text x="44" y="2319" class="msg">发送 reply 事件</text>
+<text x="44" y="2340" class="hint">携带最终正文和选定的音频流 ID，浏览器据此安排播放。</text>
+<path class="arrow" d="M740 2320H1014"/><circle cx="740" cy="2320" r="3.2" fill="#176649"/>
+</g>
+<g role="group" aria-label="播放排队与正常插话">
+<rect x="20" y="2381" width="1060" height="635" rx="14" fill="#ffffff"/>
+<text x="42" y="2420" class="chapter">播放排队与正常插话</text>
+<text x="42" y="2449" class="intro">浏览器同时检查文案是否定稿、音频是否可用，以及当前回复是否轮到播放。</text>
+<text x="44" y="2485" class="lane">事件与计时点</text>
+<rect x="540" y="2464" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="603" y="2485" class="lane" text-anchor="middle">语音 / ASR</text>
+<rect x="677" y="2464" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="740" y="2485" class="lane" text-anchor="middle">Front V4</text>
+<rect x="814" y="2464" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="877" y="2485" class="lane" text-anchor="middle">Demo 后端</text>
+<rect x="951" y="2464" width="126" height="30" rx="6" fill="#e7f1eb"/>
+<text x="1014" y="2485" class="lane" text-anchor="middle">浏览器播放器</text>
+<rect x="21" y="2502" width="1058" height="31" rx="0" fill="#f0f5f2"/>
+<text x="44" y="2523" class="group">取得播放机会</text>
+<path d="M603 2533v220" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M740 2533v220" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M877 2533v220" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M1014 2533v220" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<text x="44" y="2556" class="msg">普通回复与工具确认语</text>
+<text x="44" y="2577" class="hint">本页没有正在播放的回复时直接安排，已有播报则排到队首。</text>
+<path class="arrow" d="M1014 2551h23v13h-22"/><circle cx="1014" cy="2551" r="3.2" fill="#176649"/>
+<text x="44" y="2611" class="msg">异步委托回复</text>
+<text x="44" y="2632" class="hint">排到队尾，等当前播报、当前输入处理及前台工具任务空闲后再取出。</text>
+<path class="arrow" d="M1014 2606h23v13h-22"/><circle cx="1014" cy="2606" r="3.2" fill="#176649"/>
+<text x="44" y="2666" class="msg">播放已缓存音频，后续音频边到边播</text>
+<text x="44" y="2687" class="hint">支持 Web Locks 时还需取得同源页面共用的播放锁。</text>
+<path class="arrow" d="M1014 2661h23v13h-22"/><circle cx="1014" cy="2661" r="3.2" fill="#176649"/>
+<text x="44" y="2721" class="msg">上报播放开始与结束</text>
+<text x="44" y="2742" class="hint">浏览器在排程首段时上报开始。正常播完后释放播放位置，检查队列。</text>
+<path class="arrow" d="M1014 2722H877"/><circle cx="1014" cy="2722" r="3.2" fill="#176649"/>
+<rect x="21" y="2753" width="1058" height="31" rx="0" fill="#f0f5f2"/>
+<text x="44" y="2774" class="group">如果播报中有新输入</text>
+<path d="M603 2784v220" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M740 2784v220" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M877 2784v220" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<path d="M1014 2784v220" stroke="#b6c8bd" stroke-dasharray="4 4" fill="none"/>
+<text x="44" y="2807" class="msg">检测到新的语音输入</text>
+<text x="44" y="2828" class="hint">继续采集和识别，正在播放的声音继续。</text>
+<path class="arrow" d="M603 2808H877"/><circle cx="603" cy="2808" r="3.2" fill="#176649"/>
+<text x="44" y="2862" class="msg">提交新话轮的转写或停顿帧</text>
+<text x="44" y="2883" class="hint">新一轮同样逐帧判定，每帧独立计时。</text>
+<path class="arrow" d="M877 2863H740"/><circle cx="877" cy="2863" r="3.2" fill="#176649"/>
+<text x="44" y="2917" class="msg">当前有效输入帧返回 complete</text>
+<text x="44" y="2938" class="hint">后端发出打断事件，无需等待新一轮的完整回复。</text>
+<path class="arrow" d="M740 2918H877"/><circle cx="740" cy="2918" r="3.2" fill="#176649"/>
+<text x="44" y="2972" class="msg">停止较早话轮正在播放的音频</text>
+<text x="44" y="2993" class="hint">清理已过期的普通回复，尚在队列的委托结果保留。</text>
+<path class="arrow" d="M877 2973H1014"/><circle cx="877" cy="2973" r="3.2" fill="#176649"/>
+</g>
+</svg>

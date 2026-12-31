@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f6f5" />
+    <title>声序 · 全双工对话台</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body class="dashboard">
+    <header class="mast">
+      <div class="wrap mastin">
+        <h1 class="brand">
+          <span class="brandicon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span>声序</span><span class="brandline"></span><span class="studio">对话实验室</span>
+        </h1>
+        <div class="mastnav">
+          <a href="/settings" target="_blank" rel="noopener">工具与配置</a>
+          <span id="connection" class="pill"><b></b>未连接</span>
+          <button id="toggle" class="primary" type="button">
+            <span class="micIcon" aria-hidden="true"></span>
+            <span id="toggleText">开始对话</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="notice" role="alert" hidden></div>
+      <div class="layout">
+        <div class="maincol">
+          <section class="monitor" aria-label="音频监视器">
+            <div class="monhead">
+              <div class="sectionTitle">
+                <span class="dotmint"></span>
+                <h2>音频监视器</h2>
+              </div>
+              <span class="mono" id="clock">00:00</span>
+            </div>
+            <canvas id="wave" aria-label="实时麦克风波形"></canvas>
+            <div class="monfooter">
+              <div>
+                <span>输入电平</span
+                ><strong id="level">−∞ <small>dBFS</small></strong>
+              </div>
+              <div>
+                <span>音频格式</span
+                ><strong>16 <small>kHz / 单声道</small></strong>
+              </div>
+              <div><span>回声消除</span><strong id="aec">待检测</strong></div>
+            </div>
+          </section>
+          <section class="card conversation">
+            <div class="cardhead">
+              <div class="sectionTitle">
+                <span class="tile teal">◍</span>
+                <h2>实时对话</h2>
+              </div>
+              <label class="switchlabel"
+                ><input id="tts" type="checkbox" checked /><span
+                  class="switch"
+                ></span
+                >火山播报</label
+              >
+            </div>
+            <div class="scrollchat" id="chat" aria-label="对话记录">
+              <div id="chatEmpty" class="empty">
+                <span class="bubbleIcon" aria-hidden="true">···</span
+                ><strong>等待第一句话</strong
+                ><span>开始对话后，说一句「把右后车窗打开」。</span>
+              </div>
+            </div>
+            <div class="foot">
+              <span id="activity" role="status"><b></b>麦克风未开启</span
+              ><span class="mono" id="sessionId">Qwen3-ASR · Front V4</span>
+            </div>
+          </section>
+        </div>
+        <section class="card trace">
+          <div class="cardhead">
+            <div class="sectionTitle">
+              <span class="tile sand">≋</span>
+              <h2>判定轨迹</h2>
+            </div>
+            <span class="counter" id="count">0 个输入帧</span>
+          </div>
+          <div class="tracecaption">
+            <span>用户转写 / 模型判定 / 助手回复</span><button id="jumpLatest" hidden>回到最新 ↓</button>
+          </div>
+          <div id="frames" class="scrollframes" tabindex="0" aria-label="逐帧话轮状态">
+            <div class="empty" id="frameEmpty">
+              <span class="trackIcon" aria-hidden="true">⌁</span
+              ><strong>等待输入帧</strong
+              ><span>开始对话后，这里会显示转写、判定和对应的回复。</span>
+            </div>
+          </div>
+          <div class="legend">
+            <span><i class="amber"></i>等待续说</span
+            ><span><i class="mint"></i>可接话</span
+            ><span><i class="grey"></i>忽略</span>
+          </div>
+        </section>
+      </div>
+    </main>
+    <dialog id="latencyDialog" aria-labelledby="latencyTitle">
+      <header class="latencyHead">
+        <h2 id="latencyTitle">全链路耗时</h2>
+        <form method="dialog"><button autofocus>关闭</button></form>
+      </header>
+      <div id="latencyBody"></div>
+    </dialog>
+    <script src="/static/playback.js" defer></script>
+    <script src="/static/latency.js" defer></script>
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+fastapi==0.115.11
+uvicorn==0.34.0
+websockets==11.0.3
+httpx==0.28.1
+sherpa-onnx==2.0.4
+numpy==1.26.4

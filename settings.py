@@ -1,0 +1,9 @@
+
+VAD_PAUSE_MS = 300
+MAX_SPEECH_MS = 30000
+SILENCE_TIMEOUT_MS = 1500
+MCP_DELAY_MS = 500
+DELEGATE_DELAY_MS = 2000
+# Limits apply to both the settings UI and WebSocket query parameters.
+VAD_RANGE = (100, 3000)
+TIMEOUT_RANGE = (300, 8000)

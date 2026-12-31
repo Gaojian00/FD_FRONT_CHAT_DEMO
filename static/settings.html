@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工具与配置 · 声序</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><header class="mast"><div class="wrap mastin"><a class="back" href="/">← 全双工对话台</a></div></header>
+<main class="wrap settingsPage"><div class="intro"><h1>工具与配置</h1></div>
+<section class="card settingsCard"><h2>对话参数</h2>
+<form id="configForm"><label>VAD 停顿阈值（ms）<input required type="number" step="1" name="vad_pause_ms"></label>
+<label>续说等待时间（ms）<input required type="number" step="1" name="timeout_ms"></label>
+<button class="primary" type="submit" disabled>保存配置</button></form>
+<p id="configStatus" role="status">设置适用于本浏览器下次开始的对话。</p>
+<dl id="runtime"></dl></section>
+<section class="card settingsCard" aria-labelledby="latency-title">
+  <h2 id="latency-title">延时说明</h2>
+  <p>判定轨迹按请求分别计时，单位为毫秒（ms）。首个状态 token 是前台模型为该帧返回的第一个状态标签，如 <code>incomplete</code>、<code>ignore</code> 或 <code>complete</code>。</p>
+  <section class="latency-example" aria-labelledby="window-example">
+    <h3 id="window-example">说到“把右后车窗”时停了一下，会发生什么？</h3>
+    <p><strong>刚停下来 → 停顿请求。</strong> VAD 检出停顿（默认阈值 300 ms），ASR 将这段话定稿。Demo 随即给前台模型发一个停顿信号，请它判断能否接话。假设发出后 180 ms 收到首个状态 <code>incomplete</code>，这行就显示 180 ms。检测停顿和等待定稿都发生在计时之前。</p>
+    <p><strong>如果一直没再说话 → 静音超时请求。</strong> 停顿请求最终判为 <code>incomplete</code> 并要求等待续说后，Demo 开始倒计时。默认再等 1,500 ms，仍然安静，就请模型结合原句和持续静音再判断一次。假设发出后 160 ms 收到状态，这行显示 160 ms。模型仍可判为 <code>incomplete</code>。</p>
+    <p><strong>如果在倒计时内补上“打开” → 取消超时等待。</strong> 假设完整指令判为 <code>complete</code> 并触发车控，模拟执行器会返回成功回执。这时才发起<strong>回复生成请求</strong>，请前台把结果说成“右后车窗已经打开了”，再交给 TTS 播报。</p>
+    <p>展开「回复生成明细」可看到「提交请求」和「生成回复」两帧，分别计时。例如「生成回复」显示 190 ms，表示从发送这一帧到收到该帧首个状态用了 190 ms。车控执行在此之前，生成完整文案和收到 TTS 首包在此之后。</p>
+  </section>
+  <div class="latency-table">
+    <table>
+      <thead><tr><th scope="col">轨迹指标</th><th scope="col">起点</th><th scope="col">终点</th><th scope="col">对应环节</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">增量请求 → 首个状态 token</th>
+          <td>ASR 更新转写后，Demo 开始向前台发送这次文本增量</td>
+          <td>Demo 收到该帧的首个状态标签</td>
+          <td>文本更新后的前台判定，包含请求传输、模型排队、推理和状态回传。采音和 ASR 出字发生在起点之前。</td></tr>
+        <tr><th scope="row">停顿请求 → 首个状态 token</th>
+          <td>VAD 检出停顿、ASR 定稿后，Demo 开始发送停顿帧</td>
+          <td>Demo 收到停顿帧的首个状态标签</td>
+          <td>判断这段话是否说完。若已判为 <code>complete</code>，直接进入对应的回复或工具调用。</td></tr>
+        <tr><th scope="row">静音超时请求 → 首个状态 token</th>
+          <td>停顿帧判为等待续说，等待期满且用户仍未续说时，Demo 开始发送超时帧</td>
+          <td>Demo 收到超时帧的首个状态标签</td>
+          <td>在没有新增转写的情况下，用持续静音这一信息再判断一次。</td></tr>
+        <tr><th scope="row">回复生成请求 → 首个状态 token</th>
+          <td>Demo 在独立的回复生成会话中开始发送该帧，例如提交工具回执后的播报请求</td>
+          <td>Demo 收到该回复生成帧的首个状态标签</td>
+          <td>在「回复生成明细」中查看。每一帧单独计时，完整文案和 TTS 首包在该帧首个状态之后产生。</td></tr>
+        <tr><th scope="row">TTS 合成请求 → 首包</th>
+          <td>Demo 用第一段待播文本创建本次火山 TTS 合成流</td>
+          <td>Demo 收到火山返回的第一个非空 PCM 音频包</td>
+          <td>从建立连接、创建合成会话到首段音频返回。浏览器接收、排队和扬声器出声在终点之后。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <details>
+    <summary>后台逐字估算与配置中的等待时间</summary>
+    <p>日志中的 <code>word_latency</code> 从音频里某个汉字的估算发音结束点，计到 Demo 收到对应文本帧的首个状态标签。它涵盖等待 ASR 出字及前台判定，精度受声学对齐和采集时钟同步影响。</p>
+    <p>「车控模拟执行」从模拟执行开始等到生成回执；「委托回执等待」从收到 DeepSeek 结果等到提交前台生成播报。两者都是预设等待时长。</p>
+  </details>
+</section>
+<section class="card settingsCard" id="chain-metrics" aria-labelledby="chain-metrics-title">
+  <h2 id="chain-metrics-title">全链路耗时口径</h2>
+  <p>首页每个话轮的「全链路耗时」以该话轮的停顿或静音超时帧发给 Front V4 的时刻为 0 点。各行显示起止时间和耗时，平行行表示两段工作同时进行。</p>
+  <h3>闲聊链路的每个事件</h3>
+  <div class="latency-table">
+    <table>
+      <thead><tr><th>事件</th><th>前台返回什么</th><th>在闲聊中的作用</th></tr></thead>
+      <tbody>
+        <tr><th><code>state</code> · 首状态</th><td><code>incomplete</code>、<code>complete</code> 或 <code>ignore</code></td><td>首个状态标签。它回答“这句话是否已经说完”，但还不代表路由或最终回复已经确定。</td></tr>
+        <tr><th><code>route</code> · 路由</th><td><code>chat</code>、<code>function_call</code> 或 <code>delegate</code></td><td>模型选择处理路径。闲聊收到 <code>chat</code> 后，仍需等待最终提交。</td></tr>
+        <tr><th><code>delta</code> · 首段正文</th><td>可播报的增量文字</td><td>例如“你好呀”。首次可播增量到达时，Demo 可创建火山 TTS 流，TTS 可以和模型继续生成并行。</td></tr>
+        <tr><th><code>final</code> · 判定定稿</th><td><code>committed=true</code>、完整 <code>nlg</code>、<code>output_tokens</code></td><td>当前帧的最终状态、路由和完整闲聊文案在此确认。Demo 只在此之后把最终文案提交给播放队列。</td></tr>
+        <tr><th><code>reply</code> · 后端确认</th><td>完整回复文本和音频流 ID</td><td>后端完成文案去重与 TTS 流收尾后通知浏览器。浏览器收到此前缓存的音频后，才允许安排播放。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>因此，闲聊的「前台 → 路由」是发送当前帧到收到 <code>route=chat</code> 的耗时。「前台 → 判定定稿」是发送当前帧到收到已提交 <code>final</code> 的耗时。后者通常大于前者，差值包括正文增量和模型完成收尾的时间。页面中的「首个状态 token」指状态标签，不是中文回复正文的第一个 token。</p>
+  <div class="latency-table">
+    <table>
+      <thead><tr><th>阶段</th><th>起点 → 终点</th><th>页面含义</th></tr></thead>
+      <tbody>
+        <tr><th>前台首状态</th><td>发送当前帧 → 收到第一个非空 <code>state</code></td><td>包含网关、排队、推理和回传，不包含此前 ASR 出字。</td></tr>
+        <tr><th>完整 Function Call</th><td>发送当前帧 → 收到已提交的 <code>final</code> 和 <code>call.name / arguments</code></td><td>同时显示前台输出 token 数。天气和搜索由 Demo 的路由补全时会标记“本地组装”。</td></tr>
+        <tr><th>工具执行</th><td>开始调用 → 生成工具执行结果</td><td>车控模拟默认 500 ms。天气和网页搜索还包括对应服务请求。</td></tr>
+        <tr><th>委托执行</th><td>DeepSeek 请求开始 → 收到委托结果</td><td>之后的固定 2,000 ms 单独显示为“委托回执等待”，不会并入 DeepSeek 请求。</td></tr>
+        <tr><th>NLG</th><td>执行回执 → 建连、重置、首帧、生成帧 → 首状态、首段正文、完整正文</td><td>工具回执和委托回执都从这里重新生成可播报文案。每个 NLG 会话的两个输入帧都能在明细中看到。</td></tr>
+        <tr><th>TTS</th><td>创建合成流 → 首次提交文本 → 首个非空 PCM 音频包</td><td>首包延时包括火山连接和会话建立。触发 TTS 的 token 数使用 Front V4 最终 token ID 与首段正文做前缀对齐。</td></tr>
+        <tr><th>浏览器输出</th><td>收到音频 → 收到最终文案 → 音频排程首播</td><td>音频会先缓存，最终文案确认后才允许播放。首播时间是浏览器排程时间，不等于扬声器物理出声时间。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Front V4 在 <code>final</code> 中返回 token ID 和 <code>output_tokens</code>。增量合成的触发数按首段正文所覆盖的输出 token 加上状态、路由 token 回算。定稿后才合成时，触发数使用该次生成的完整输出 token 数。如果最终文案改写导致重新合成，明细保留两次尝试。缺少 token ID 或无法匹配正文前缀时，只显示可确认的数值。</p>
+  <p>后台日志使用 <code>event=latency</code> 记录话轮、帧号、路由、时间点及 TTS 流号。</p>
+</section>
+<section class="card settingsCard" id="dialogue-sequence" aria-labelledby="sequence-title">
+  <h2 id="sequence-title">全双工对话时序图</h2>
+  <p>从 ASR 更新到浏览器出声，查看状态判定、工具与委托、流式合成和播放排队。<a href="/static/dialogue-sequence.svg">打开完整时序图</a></p>
+  <details>
+    <summary>在本页展开时序图</summary>
+    <div class="sequence-scroll" role="region" aria-label="全双工对话时序图，可横向滚动" tabindex="0">
+      <img src="/static/dialogue-sequence.svg" loading="lazy" alt="全双工对话四阶段时序图，包括停顿和超时判定、三种回复路由、TTS 首包与文案定稿、播放与插话。">
+    </div>
+  </details>
+</section>
+<section class="card settingsCard"><h2>可调用的函数 <small id="count"></small></h2><div id="catalog"></div></section>
+</main><script src="/static/settings.js" defer></script></body></html>
